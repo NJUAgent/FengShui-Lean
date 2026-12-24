@@ -1,12 +1,12 @@
 # FengShui-Lean · 中国风水学理气规则的 Lean 4 形式化审计
 
-[![Verify Lean Proofs & Deploy Web](https://github.com/Guolz/fengshui-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/Guolz/fengshui-lean/actions/workflows/ci.yml)
+[![Verify Lean Proofs & Deploy Web](https://github.com/NJUAgent/FengShui-Lean/actions/workflows/ci.yml/badge.svg)](https://github.com/NJUAgent/FengShui-Lean/actions/workflows/ci.yml)
 ![Lean 4](https://img.shields.io/badge/Lean-v4.14.0-blue)
 ![Zero Sorry](https://img.shields.io/badge/sorry-0-brightgreen)
 ![Zero External Deps](https://img.shields.io/badge/external%20deps-0-brightgreen)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**[English README](README.md)** · **[排版 PDF 论文报告](Formal-Audit-of-Chinese-Feng-Shui.pdf)** · **[在线交互网页版（GitHub Pages）](https://guolz.github.io/fengshui-lean/)**
+**[English README](README.md)** · **[排版 PDF 论文报告](Formal-Audit-of-Chinese-Feng-Shui.pdf)** · **[在线交互网页版（GitHub Pages）](https://njuagent.github.io/FengShui-Lean/)**
 
 > **纯 Lean 4（零 Mathlib 依赖、零 `sorry`、全标准公理）形式化验证库 + Lean 内核直出数据的零偏差交互网页版**。
 

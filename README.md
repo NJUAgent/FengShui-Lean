@@ -1,12 +1,12 @@
 # FengShui-Lean
 
-[![Verify Lean Proofs & Deploy Web](https://github.com/Guolz/fengshui-lean/actions/workflows/ci.yml/badge.svg)](https://github.com/Guolz/fengshui-lean/actions/workflows/ci.yml)
+[![Verify Lean Proofs & Deploy Web](https://github.com/NJUAgent/FengShui-Lean/actions/workflows/ci.yml/badge.svg)](https://github.com/NJUAgent/FengShui-Lean/actions/workflows/ci.yml)
 ![Lean 4](https://img.shields.io/badge/Lean-v4.14.0-blue)
 ![Zero Sorry](https://img.shields.io/badge/sorry-0-brightgreen)
 ![Dependencies](https://img.shields.io/badge/external%20deps-0-brightgreen)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-**[中文版文档 (README.zh-CN.md)](README.zh-CN.md)** · **[Typeset Paper (PDF)](Formal-Audit-of-Chinese-Feng-Shui.pdf)** · **[Interactive Web Workbench (GitHub Pages)](https://guolz.github.io/fengshui-lean/)**
+**[中文版文档 (README.zh-CN.md)](README.zh-CN.md)** · **[Typeset Paper (PDF)](Formal-Audit-of-Chinese-Feng-Shui.pdf)** · **[Interactive Web Workbench (GitHub Pages)](https://njuagent.github.io/FengShui-Lean/)**
 
 > **A Formal Algebraic Audit of Classical Chinese Feng Shui in Pure Lean 4** — Zero external dependencies (no Mathlib required), zero `sorry`s, only standard Lean axioms, plus a zero-drift interactive web app whose data is exported directly from the Lean 4 proof kernel.
 
