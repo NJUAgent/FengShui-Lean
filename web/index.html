@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FengShui-Lean · 风水理气形式化审计台</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="seal" aria-hidden="true">數理</div>
+        <div>
+          <h1>FengShui-Lean</h1>
+          <p class="subtitle">中国风水理气规则的 Lean 4 形式化审计与交互排盘台</p>
+        </div>
+      </div>
+      <div class="topbar-right">
+        <button class="verified-pill" id="jumpTheoremsBtn" title="查看 Lean 4 定理清单与公理审计">
+          <span class="dot"></span>
+          Lean 4.14 内核直出 · 216 局零 <code>sorry</code>
+        </button>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="workbench" role="tab" aria-selected="true">
+        一、个人排盘与跨流派审计
+      </button>
+      <button class="tab" data-tab="explorer" role="tab" aria-selected="false">
+        二、216 局全景与流派分歧
+      </button>
+      <button class="tab" data-tab="museum" role="tab" aria-selected="false">
+        三、代数实验室与定理博物馆
+      </button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ==================== TAB 1: WORKBENCH ==================== -->
+    <section id="tab-workbench" class="tab-panel active">
+      <div class="workbench-grid">
+        <!-- Left column: Controls + Interactive Compass -->
+        <aside class="panel controls-panel">
+          <div class="card">
+            <div class="card-head">
+              <h2>1. 屋主命卦（八宅派）</h2>
+              <span class="mono-tag">Audit.mingGua</span>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="birthYear">出生年份（立春为界）</label>
+                <div class="input-group">
+                  <input type="number" id="birthYear" min="1864" max="2099" value="2000" />
+                  <div class="quick-chips">
+                    <button type="button" class="chip" data-birth="1984">1984</button>
+                    <button type="button" class="chip" data-birth="1995">1995</button>
+                    <button type="button" class="chip" data-birth="2000">2000</button>
+                  </div>
+                </div>
+              </div>
+              <div class="field gender-field">
+                <label>性别</label>
+                <div class="segmented" id="genderSeg">
+                  <button type="button" class="seg-btn active" data-gender="male">男</button>
+                  <button type="button" class="seg-btn" data-gender="female">女</button>
+                </div>
+              </div>
+            </div>
+            <div class="ming-banner" id="mingBanner"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2>2. 建房 / 入伙元运</h2>
+              <span class="mono-tag">三元九运</span>
+            </div>
+            <div class="form-row">
+              <div class="field">
+                <label for="buildYear">建房或首次入住年份（自动换算元运）</label>
+                <input type="number" id="buildYear" min="1864" max="2043" value="2025" />
+              </div>
+            </div>
+            <div class="period-pills" id="periodPills"></div>
+            <p class="hint" id="periodHint"></p>
+          </div>
+
+          <div class="card compass-card">
+            <div class="card-head">
+              <h2>3. 交互式二十四山罗盘</h2>
+              <span class="mono-tag">点选山向或拖滑块</span>
+            </div>
+            <p class="hint">
+              罗盘按现代指南针视角（<b>上北 0° · 右东 90° · 下南 180° · 左西 270°</b>）。
+              <span class="legend-red">红箭＝朝向（阳台/大门朝外）</span>，<span class="legend-blue">蓝尾＝坐山（背后 +180°）</span>。
+            </p>
+            <div class="compass-wrap">
+              <svg id="compassSvg" viewBox="0 0 360 360" aria-label="二十四山罗盘"></svg>
+            </div>
+            <div class="angle-control">
+              <div class="angle-labels">
+                <label for="facingDeg">手机指南针测得的<b>朝向度数</b></label>
+                <span class="angle-readout" id="angleReadout"></span>
+              </div>
+              <input type="range" id="facingDeg" min="0" max="359" step="1" value="315" />
+              <div class="angle-num-row">
+                <div class="mini-input">
+                  <span>精确朝向</span>
+                  <input type="number" id="facingDegNum" min="0" max="359" value="315" />°
+                </div>
+                <div class="mini-stat" id="sittingDegStat"></div>
+              </div>
+              <div class="jianxiang-alert hidden" id="jianxiangAlert"></div>
+            </div>
+          </div>
+        </aside>
+
+        <!-- Right column: Verified Chart + Cross-School Audit -->
+        <div class="results-col">
+          <div class="card summary-card">
+            <div class="summary-top">
+              <div>
+                <div class="chart-eyebrow" id="chartEyebrow"></div>
+                <h2 class="chart-title" id="chartTitle"></h2>
+              </div>
+              <div class="policy-toggle">
+                <span class="policy-label">五黄入中流派</span>
+                <div class="segmented" id="policySeg">
+                  <button type="button" class="seg-btn active" data-policy="shen">沈氏·随原山</button>
+                  <button type="button" class="seg-btn" data-policy="alwaysForward">五黄一律顺飞</button>
+                </div>
+              </div>
+            </div>
+            <div class="badge-row" id="chartBadges"></div>
+            <div class="policy-diff-banner hidden" id="policyDiffBanner"></div>
+          </div>
+
+          <!-- 3x3 Luo Shu Grid -->
+          <div class="card grid-card">
+            <div class="card-head">
+              <h2>玄空飞星 × 八宅叠加九宫盘</h2>
+              <span class="hint-inline">传统上南下北（离上坎下）· 左上山星(丁) / 右上向星(财) / 中下运星</span>
+            </div>
+            <div class="luoshu-grid" id="ninePalaceGrid"></div>
+            <div class="grid-legend">
+              <span><i class="swatch swatch-wang"></i>当令旺星</span>
+              <span><i class="swatch swatch-sheng"></i>未来生气星</span>
+              <span><i class="swatch swatch-five"></i>五黄煞 (5)</span>
+              <span><i class="swatch swatch-bazhai-good"></i>八宅四吉星</span>
+              <span><i class="swatch swatch-bazhai-bad"></i>八宅四凶星</span>
+            </div>
+            <div class="palace-inspector" id="palaceInspector">
+              点击任意一宫，查看该宫的山星、向星、运星与八宅游年星叠加解读。
+            </div>
+          </div>
+
+          <!-- Cross-School Audit Card -->
+          <div class="card audit-card">
+            <div class="card-head">
+              <h2>跨流派形式化审计证书（八宅 × 玄空）</h2>
+              <span class="mono-tag">Lean 4 Verified</span>
+            </div>
+            <div id="auditVerdict"></div>
+            <div id="auditRecommendations"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: 216-CHART EXPLORER ==================== -->
+    <section id="tab-explorer" class="tab-panel">
+      <div class="card">
+        <div class="card-head">
+          <h2>全九运 216 局（9运 × 24山）四大格局分布</h2>
+          <span class="mono-tag">XuanKong.distribution_all_periods</span>
+        </div>
+        <p class="section-desc">
+          Lean 4 已机器证明：一运与当下<b>九运（2024–2043）</b>完全退化为 <b>0 旺山旺向、0 上山下水</b>（12 双星会坐 + 12 双星会向）；
+          中元<b>五运</b>对偶退化为 <b>0 双星会合</b>（12 旺山旺向 + 12 上山下水）；全部 216 局严格四等分，各占 54 局。
+        </p>
+        <div class="period-bars" id="periodBars"></div>
+      </div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="card-head">
+            <h2>180 年“超级大满贯”不可能定理证据板</h2>
+            <span class="mono-tag">grandSlam_impossible_180_years</span>
+          </div>
+          <p class="section-desc">
+            三元九运 180 年全部 216 局下卦中，同时满足<b>旺山旺向 + 全盘合十 + 无伏吟反吟 + 八宅正向吉门</b>的局数为 <b>0（UNSAT）</b>。
+            仅有以下 8 局同时做到“旺山旺向 + 全盘合十”，但每局必须二选一付出硬代价（点击任意一行可直达九宫盘）：
+          </p>
+          <div class="table-wrap">
+            <table class="data-table" id="dilemmaTable"></table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <h2>流派分歧精确 Diff（24 / 216 局）</h2>
+            <span class="mono-tag">Audit.policy_diff_exact</span>
+          </div>
+          <p class="section-desc">
+            对比“《沈氏玄空学》五黄随原山阴阳”与“五黄一律顺飞”两派：216 局中 <b>192 局完全一致</b>，
+            精确 <b>24 局产生分歧</b>，且 <b>100% 触发四大格局翻转</b>（高亮行为当下九运 4 局）：
+          </p>
+          <div class="table-wrap tall-scroll">
+            <table class="data-table" id="policyDiffTable"></table>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h2>全部 216 局交互筛选浏览器</h2>
+          <span class="mono-tag" id="explorerCount">216 / 216 局</span>
+        </div>
+        <div class="filter-bar">
+          <select id="filterPeriod">
+            <option value="all">全部元运（1–9运）</option>
+            <option value="9" selected>仅九运（2024–2043）</option>
+            <option value="8">仅八运（2004–2023）</option>
+            <option value="7">仅七运（1984–2003）</option>
+            <option value="5">仅五运（退化运）</option>
+            <option value="1">仅一运（退化运）</option>
+            <option value="2">仅二运</option>
+            <option value="3">仅三运</option>
+            <option value="4">仅四运</option>
+            <option value="6">仅六运</option>
+          </select>
+          <select id="filterPattern">
+            <option value="all">全部四大格局</option>
+            <option value="wangShanWangXiang">旺山旺向</option>
+            <option value="shangShanXiaShui">上山下水</option>
+            <option value="shuangXingHuiZuo">双星会坐</option>
+            <option value="shuangXingHuiXiang">双星会向</option>
+          </select>
+          <select id="filterGroup">
+            <option value="all">东四宅 + 西四宅</option>
+            <option value="east">仅东四宅</option>
+            <option value="west">仅西四宅</option>
+          </select>
+          <select id="filterSpecial">
+            <option value="all">全部特殊格局</option>
+            <option value="heshi">仅全盘合十</option>
+            <option value="sanban">仅三般卦（父母/连珠）</option>
+            <option value="fufan">仅全局伏吟/反吟</option>
+            <option value="diff">仅流派分歧局（24局）</option>
+          </select>
+        </div>
+        <div class="table-wrap tall-scroll">
+          <table class="data-table" id="allChartsTable"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: ALGEBRA MUSEUM & THEOREMS ==================== -->
+    <section id="tab-museum" class="tab-panel">
+      <div class="museum-grid">
+        <!-- Luo Shu D4 Toy -->
+        <div class="card">
+          <div class="card-head">
+            <h2>洛书 D₄ 对称唯一性实验</h2>
+            <span class="mono-tag">LuoShu.luoshu_unique</span>
+          </div>
+          <p class="section-desc">
+            任意 3×3 正规幻方必满足“五居中、偶居角”，在正方形 8 种对称变换下全部同构于洛书。动手旋转或翻转试试：
+          </p>
+          <div class="luoshu-toy-wrap">
+            <div class="luoshu-toy" id="luoshuToy"></div>
+            <div class="toy-controls">
+              <button type="button" class="btn" id="btnRot90">顺时针旋转 90°</button>
+              <button type="button" class="btn" id="btnTranspose">沿主对角线翻转</button>
+              <button type="button" class="btn btn-ghost" id="btnResetLuoShu">还原洛书</button>
+              <div class="toy-status" id="luoshuStatus"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BaZhai XOR Lab -->
+        <div class="card">
+          <div class="card-head">
+            <h2>八宅 ℤ₂³ 异或（XOR）与陪集实验台</h2>
+            <span class="mono-tag">BaZhai.dayounian_eq_xor</span>
+          </div>
+          <p class="section-desc">
+            64 条《大游年歌》口诀＝三爻按位异或。四吉星掩码构成 4 阶子群 <code>ker(中⊕初)</code>，东四/西四宅即其两个陪集：
+          </p>
+          <div class="xor-selectors">
+            <div class="field">
+              <label for="xorGuaA">宅卦 A</label>
+              <select id="xorGuaA"></select>
+            </div>
+            <div class="xor-op">⊕</div>
+            <div class="field">
+              <label for="xorGuaB">方位 B</label>
+              <select id="xorGuaB"></select>
+            </div>
+          </div>
+          <div class="xor-calc" id="xorCalc"></div>
+        </div>
+
+        <!-- WuXing Tongguan -->
+        <div class="card">
+          <div class="card-head">
+            <h2>五行相克与唯一通关定理（Fin 5）</h2>
+            <span class="mono-tag">WuXing.tongguan_unique</span>
+          </div>
+          <p class="section-desc">
+            若 <code>x</code> 克 <code>y</code>（<code>x + 2 ≡ y mod 5</code>），必存在唯一通关五行 <code>m = x + 1</code> 使 <code>x 生 m ∧ m 生 y</code>：
+          </p>
+          <div class="wuxing-list" id="wuxingList"></div>
+        </div>
+      </div>
+
+      <!-- Full Theorem Registry -->
+      <div class="card">
+        <div class="card-head">
+          <h2>Lean 4 机器验证定理总表（零 sorry）</h2>
+          <span class="mono-tag" id="theoremCount"></span>
+        </div>
+        <div class="table-wrap">
+          <table class="data-table" id="theoremsTable"></table>
+        </div>
+      </div>
+
+      <!-- Scope & Adequacy -->
+      <div class="card adequacy-card">
+        <div class="card-head">
+          <h2>Scope &amp; Adequacy（形式化范围与边界声明）</h2>
+          <span class="mono-tag">Correctness ≠ Adequacy</span>
+        </div>
+        <div class="adequacy-grid">
+          <div>
+            <h3>我们证明了什么（Correctness）</h3>
+            <p>
+              本页面所有 216 局星盘、64 条八宅查表、24 处流派分歧与不可能定理，均由 Lean 4.14 编译器直接验证并导出，
+              仅依赖 Lean 标准公理，无任何 <code>sorry</code>。它严格刻画了传统数理体系内部的群论/幻方/模算术结构，
+              以及跨流派规则叠加时必然产生的逻辑张力。
+            </p>
+          </div>
+          <div>
+            <h3>我们没有证明什么（Adequacy）</h3>
+            <p>
+              定理证明器只能保证“在给定规则底本下，推论绝对无误”，而<b>无法、也不会证明“按某盘面居住就会旺丁发财”</b>。
+              形式化消除的是人工排盘失误、口诀歧义与规则自相矛盾，不对任何现实经验或玄学因果关系背书。
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>FengShui-Lean · 数据由 Lean 4 证明内核导出（<code>web/verified_data.js</code>）</span>
+    <span>规则底本：《沈氏玄空学》下卦 + 《八宅明镜》大游年</span>
+  </footer>
+
+  <script src="verified_data.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,202 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{xeCJK}
+
+\setCJKmainfont{Songti SC}
+\setCJKsansfont{PingFang SC}
+\setCJKmonofont{PingFang SC}
+\setmainfont{Georgia}
+\setmonofont[Scale=0.83]{Menlo}
+
+\definecolor{vermilion}{HTML}{B9382C}
+\definecolor{jade}{HTML}{1E6B58}
+\definecolor{indigo}{HTML}{28527A}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=indigo,
+  urlcolor=vermilion,
+  pdftitle={Formal Audit of Chinese Feng Shui in Lean 4},
+  pdfauthor={Guolz}
+}
+
+\sloppy
+\newcommand{\id}[1]{{\upshape\texttt{#1}}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{corollary}{Corollary}[theorem]
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+\title{\textbf{A Formal Algebraic Audit of Classical Chinese Feng Shui in Lean 4}\\[5pt]
+\large 洛书、八宅与玄空飞星 216 局的形式化验证与跨流派不可能定理}
+\author{Guolz}
+\date{2026}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Classical Chinese Compass-School Feng Shui (理气派) encodes millennia of cosmological mnemonics—the Luo Shu magic square (洛书), the Five Elements (五行), the Sexagenary Cycle (六十甲子), Eight Mansions (八宅派, \textit{Ba Zhai Ming Jing}), and Xuan Kong Flying Stars (玄空飞星, \textit{Shen's Xuan Kong Xue}). We formalize the complete rule systems of both Eight Mansions and Xuan Kong Flying Stars (all $9 \times 24 = 216$ standard lower-trigram charts) in pure \textbf{Lean 4} with \textbf{zero external dependencies}, \textbf{zero \id{sorry}s}, and \textbf{only standard Lean axioms}.
+
+Our machine-checked proofs uncover clean finite algebraic structures beneath classical mnemonics: the 64-entry \textit{Da You Nian} (大游年歌) table is pointwise identical to 3-bit bitwise XOR on $\mathbb{Z}_2^3$, with East/West Four Mansions arising as the two cosets of $\ker(\text{mid} \oplus \text{bot})$; the 24-Mountain Three-Yuan polarity table reduces to $\mathrm{xor}(\text{even}(\text{palace}),\, \text{earthDragon})$; and Flying Star flight is an affine map $c \pm (p - 4)$ over $\mathbb{Z}/9\mathbb{Z}$. Cross-school auditing then reveals striking impossibility theorems, including a \textbf{180-Year Grand Slam Impossibility Theorem} ($0/216$ charts simultaneously achieve Double-Prosperity, Whole-Chart Sum-to-Ten, no global FuYin/FanYin, and an auspicious BaZhai front door) and a \textbf{Period 9 (2024--2043) East-Group Front-Door Impossibility Theorem}, alongside an exact 24-chart formal diff between rival ``Five-Yellow enters center'' school policies.
+\end{abstract}
+
+\section{Introduction}
+
+Traditional Chinese Feng Shui is broadly divided into the \emph{Form School} (峦头派, landscape and architectural geometry) and the \emph{Compass School} (理气派, symbolic calculation over compass directions, trigrams, and time cycles). While empirical or metaphysical claims of Feng Shui lie outside mathematics, the \emph{internal symbolic rules} of the Compass School form a rigid, finite combinatorial system.
+
+Practitioners routinely encounter two painful problems: (i) error-prone manual chart construction and mnemonic lookup, and (ii) contradictory verdicts when rules from different classical schools are applied to the same dwelling. In this work, we treat classical texts—specifically \textit{Ba Zhai Ming Jing} (《八宅明镜》) and \textit{Shen's Xuan Kong Xue} (《沈氏玄空学》下卦)—as formal specifications and audit them inside the Lean 4 theorem prover.
+
+Every theorem stated in this paper corresponds to a compiled Lean 4 declaration verified with zero external dependencies (not even Mathlib), zero \id{sorry}s, and zero custom axioms, auditable via \id{lake env lean VerifyAxioms.lean}. Moreover, our Lean codebase directly exports all verified tables to an interactive static web workbench (\id{web/index.html}), eliminating any discrepancy between proof kernel and user interface.
+
+\section{Algebraic Foundations (Step 1)}
+
+\subsection{Five Elements and the Sexagenary Cycle (\id{WuXingGanZhi.lean})}
+
+We model the Five Elements (五行: Wood 木, Fire 火, Earth 土, Metal 金, Water 水) as $\mathbb{Z}/5\mathbb{Z}$ (\id{Fin 5}), with generation $\mathrm{Sheng}(x,y) \iff x + 1 = y$ and overcoming $\mathrm{Ke}(x,y) \iff x + 2 = y$.
+
+\begin{theorem}[Complete Partition and Unique Mediation / 通关定理]
+For any distinct $x, y \in \mathrm{WuXing}$, exactly one of $\mathrm{Sheng}(x,y)$, $\mathrm{Sheng}(y,x)$, $\mathrm{Ke}(x,y)$, $\mathrm{Ke}(y,x)$ holds (\id{complete\_partition}, \id{relations\_disjoint}). Whenever $\mathrm{Ke}(x,y)$ holds, there exists a unique mediator $m$ such that $\mathrm{Sheng}(x,m) \land \mathrm{Sheng}(m,y)$ (\id{tongguan\_unique}).
+\end{theorem}
+
+For the Ten Heavenly Stems (\id{Fin 10}) and Twelve Earthly Branches (\id{Fin 12}), the map $k \mapsto (k \bmod 10,\, k \bmod 12)$ yields a constructive Chinese Remainder bijection $k = (36s + 25b) \bmod 60$ onto all same-polarity pairs (\id{jiazi\_same\_polarity}, \id{jiazi\_bijective\_same\_polarity}). On the dihedral group $D_{12}$ of Earthly Branches, Six Clashes (六冲, $b \mapsto (b+6)\bmod 12$) and Six Harmonies (六合, $b \mapsto (13-b)\bmod 12$) are fixed-point-free involutions that commute (\id{liuChong\_liuHe\_comm}).
+
+\subsection{Uniqueness of the Luo Shu (\id{LuoShu.lean})}
+
+\begin{theorem}[Luo Shu Uniqueness / 洛书唯一性]
+Every $3 \times 3$ normal magic square over $\{1,\dots,9\}$ has magic sum $15$ (\id{magic\_sum\_eq\_15}), center cell $5$ (\id{center\_eq\_5}), and even corners $\{2,4,6,8\}$ (\id{all\_corners\_even}). Consequently, for every $3 \times 3$ normal magic square $g$, there exists a symmetry $s \in D_4$ (rotations and diagonal reflection) such that $s \cdot g = \mathrm{luoShu}$ (\id{luoshu\_unique}):
+\[
+\mathrm{luoShu} = \begin{pmatrix} 4 & 9 & 2 \\ 3 & 5 & 7 \\ 8 & 1 & 6 \end{pmatrix}.
+\]
+\end{theorem}
+
+The Lean proof is purely algebraic rather than brute-forcing $9! = 362{,}880$ grids: $1,3,7,9$ each admit only a single disjoint pair summing to $15 - c$ after removing $\{5, c, 10-c\}$, so none can occupy a corner belonging to three lines.
+
+\subsection{Group-Theoretic Structure of Eight Mansions (\id{BaZhai.lean})}
+
+Encode each Bagua trigram as a 3-bit vector $(b_2, b_1, b_0) \in \mathbb{Z}_2^3$ representing the top, middle, and bottom lines ($1 = \text{yang}$, $0 = \text{yin}$):
+$\text{乾}=111$, $\text{兑}=011$, $\text{离}=101$, $\text{震}=001$, $\text{巽}=110$, $\text{坎}=010$, $\text{艮}=100$, $\text{坤}=000$.
+We independently transcribe all 64 entries of the classical eight verses of \textit{Da You Nian Ge} (《大游年歌》) as \id{daYouNianTable}, and define a pure XOR map $\mathrm{xorStar}(m,d) := \mathrm{starOfMask}(m.\mathrm{toBits} \oplus d.\mathrm{toBits})$ with mask assignment:
+$000 \mapsto \text{伏位}$, $100 \mapsto \text{生气}$, $111 \mapsto \text{延年}$, $011 \mapsto \text{天医}$ (four auspicious stars);
+$001 \mapsto \text{祸害}$, $101 \mapsto \text{六煞}$, $110 \mapsto \text{五鬼}$, $010 \mapsto \text{绝命}$ (four inauspicious stars).
+
+\begin{theorem}[Mnemonics as $\mathbb{Z}_2^3$ Cosets / 口诀即异或与陪集定理]\leavevmode
+\begin{enumerate}
+  \item \id{dayounian\_eq\_xor}: For all $m, d \in \mathrm{Gua}$, $\mathrm{daYouNianTable}(m,d) = \mathrm{xorStar}(m,d)$.
+  \item \id{bazhai\_symmetric} and \id{bazhai\_bijective}: The star table is symmetric and every row is a bijection.
+  \item \id{auspicious\_masks\_subgroup}: The four auspicious masks $\{000, 100, 111, 011\}$ form the unique 4-element subgroup $H = \ker(\varphi) \le \mathbb{Z}_2^3$, where $\varphi(b_2,b_1,b_0) = b_1 \oplus b_0$.
+  \item \id{east\_west\_matching}: West Four Mansions ($\text{乾坤艮兑} = H$) and East Four Mansions ($\text{坎离震巽} = H \oplus 001$) are precisely the two cosets of $\mathbb{Z}_2^3 / H \cong \mathbb{Z}_2$. Hence $\mathrm{daYouNianTable}(m,d)$ is auspicious iff $m$ and $d$ lie in the same coset.
+\end{enumerate}
+\end{theorem}
+
+\section{Xuan Kong Flying Stars: All 216 Charts (Step 2)}
+
+\subsection{24 Mountains Polarity Formula (\id{Mountain24.lean})}
+
+Each of the 8 outer Luo Shu palaces contains 3 mountains ordered clockwise as Earth (地元龙), Heaven (天元龙), and Human (人元龙) dragons. Representing stars/palaces as \id{Star := Fin 9} ($0\dots 8 \leftrightarrow 1\dots 9$, center $5 \leftrightarrow 4$), we prove with \textbf{zero axioms}:
+
+\begin{theorem}[24-Mountain Polarity Law]
+For all $m \in \mathrm{Mountain24}$, Shen's classical polarity lookup table equals
+\[
+\mathrm{isYang}(m) = \mathrm{xor}\big(\mathrm{even}(\mathrm{palaceStar}(m)),\ \mathrm{dragon}(m) = \mathrm{earth}\big)
+\]
+(\id{isYang\_eq\_formula}). Furthermore, opposite mountains always sum to $10$ in Luo Shu number (\id{opposite\_palace\_heShi}), share the same Yuan dragon, and carry identical polarity (\id{opposite\_same\_polarity}).
+\end{theorem}
+
+\subsection{Affine Linear Flight on \texorpdfstring{$\mathbb{Z}/9\mathbb{Z}$}{Z/9Z} (\id{XuanKong.lean})}
+
+In \id{Star = Fin 9}, the Luo Shu ``sum-to-ten'' relation $a.\mathrm{toNat} + b.\mathrm{toNat} = 10$ is \emph{exact equality} $a + b = 8$ in \id{Fin 9} (\id{add\_eq\_eight\_iff\_sum\_ten}). Forward and backward flight from center star $c$ to palace $p$ reduce to the affine map
+\[
+\mathrm{fly}(c, \mathrm{fwd}, p) = \begin{cases} c + (p - 4) & \text{if } \mathrm{fwd} = \mathrm{true}, \\ c - (p - 4) & \text{if } \mathrm{fwd} = \mathrm{false}. \end{cases}
+\]
+With Period chart $\mathrm{yunStar}(k,p) = \mathrm{fly}(k, \mathrm{true}, p)$, substituting $c = \mathrm{yunStar}(k,p)$ cancels $p$:
+$\mathrm{fly}(\mathrm{yunStar}(k,p), \mathrm{false}, p) = k$ and $\mathrm{fly}(\mathrm{yunStar}(k,p), \mathrm{true}, 8-p) = k$ (\id{fly\_yunStar\_returns}).
+
+\begin{theorem}[Complete 216-Chart Classification and Period Degeneracies]\leavevmode
+\begin{enumerate}
+  \item \id{pattern\_iff\_locations}: Across all $9 \times 24 = 216$ charts, the four patterns—WangShanWangXiang (旺山旺向), ShangShanXiaShui (上山下水), ShuangXingHuiZuo (双星会坐), and ShuangXingHuiXiang (双星会向)—correspond bijectively to $(\mathrm{mFwd}, \mathrm{wFwd}) \in \{(\mathrm{F},\mathrm{F}), (\mathrm{T},\mathrm{T}), (\mathrm{F},\mathrm{T}), (\mathrm{T},\mathrm{F})\}$.
+  \item \id{period9\_no\_wangShanWangXiang} and \id{period1\_no\_wangShanWangXiang}: In \textbf{Period 1} and \textbf{Period 9 (2024--2043)}, $\mathrm{mFwd} \neq \mathrm{wFwd}$ for all 24 mountains, giving \textbf{0} WangShanWangXiang, \textbf{0} ShangShanXiaShui, \textbf{12} ShuangXingHuiZuo, and \textbf{12} ShuangXingHuiXiang.
+  \item \id{period5\_no\_shuangXing}: In \textbf{Period 5}, $\mathrm{mFwd} = \mathrm{wFwd}$ for all 24 mountains (\textbf{12} WangShanWangXiang, \textbf{12} ShangShanXiaShui, \textbf{0} double-star charts).
+  \item \id{distribution\_all\_periods}: Periods $2,3,4,6,7,8$ each split $(6,6,6,6)$; across all 216 charts, the four patterns partition cleanly into \textbf{54 charts each}.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Special Macro-Formations]\leavevmode
+\begin{enumerate}
+  \item \id{heShi\_mountain\_iff} and \id{no\_mountain\_water\_heShi}: Whole-chart Mountain--Period Sum-to-Ten (山运合十) holds iff $\mathrm{mFwd} = \mathrm{false} \land m_C + k = 10$ (likewise for Water--Period). Whole-chart Mountain--Water Sum-to-Ten (山向合十) is \textbf{impossible across all 216 charts}.
+  \item \id{fumu\_implies\_shangShanXiaShui} and \id{lianzhu\_implies\_shangShanXiaShui}: Global Parent-Three-Trigram (父母三般卦, $\{147\}/\{258\}/\{369\}$) and Consecutive-Three-Trigram (连珠三般卦) both \emph{imply} ShangShanXiaShui, occur exclusively on the Kun--Gen (坤艮) and Xun--Qian (巽乾) axes respectively, and vanish completely in Period 9 (\id{period9\_no\_sanBanGua}).
+  \item \id{mountain\_fuYin\_iff} and \id{mountain\_fanYin\_iff}: Global FuYin (伏吟) holds iff Five-Yellow enters center flying forward; Global FanYin (反吟) holds iff Five-Yellow enters center flying backward.
+  \item \id{shen\_classics\_verified}: Eight canonical textbook charts from \textit{Shen's Xuan Kong Xue} (Periods 8 and 9) are regression-verified directly in Lean.
+\end{enumerate}
+\end{theorem}
+
+\section{Cross-School Formal Audit (Step 3)}
+
+In \id{Audit.lean}, we unify Eight Mansions and Xuan Kong on the same 24-mountain space. First, we prove that the four folk century-specific Ming Gua (命卦) mnemonics for 1900s and 2000s males and females are algebraically identical to a single mod-9 rule (\id{mingNum\_matches\_folk}), and that because center number 5 maps to Kun (male) or Gen (female)—both West Four—every 9 consecutive birth years contain exactly 4 East-Group years and 5 West-Group years (\id{mingGua\_west\_majority}, $55.6\%$ West Four).
+
+Examining front-door orientation in Eight Mansions (\id{bazhai\_frontDoor\_by\_axis}), opposite palaces fall on four fixed stars: Kan--Li $\mapsto$ YanNian (延年, auspicious), Gen--Kun $\mapsto$ ShengQi (生气, auspicious), Zhen--Dui $\mapsto$ JueMing (绝命, inauspicious), and Xun--Qian $\mapsto$ HuoHai (祸害, inauspicious). Intersecting this with Xuan Kong yields our headline cross-school impossibility results:
+
+\begin{theorem}[180-Year Grand Slam Impossibility / 180年大满贯不可能定理]
+Across all $9 \times 24 = 216$ standard charts over the full 180-year cycle (\id{grandSlam\_impossible\_180\_years}), \textbf{no chart simultaneously satisfies}:
+(1) Xuan Kong WangShanWangXiang, (2) whole-chart Sum-to-Ten (合十), (3) no global FuYin/FanYin, and (4) an auspicious BaZhai front door.
+Indeed, exactly 8 charts in 180 years achieve WangShanWangXiang + Sum-to-Ten (\id{wangHeShi\_dilemma}), and every one forces a hard trade-off:
+\end{theorem}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}llllp{3.6cm}@{}}
+\toprule
+\textbf{Period} & \textbf{Sitting--Facing} & \textbf{BaZhai Front} & \textbf{Xuan Kong Tags} & \textbf{Forced Cost} \\
+\midrule
+2, 8 & 丑山未向 / 未山丑向 (4) & 生气 (Auspicious) & 合十, 全局反吟 & Global Xuan Kong FanYin \\
+4, 6 & 甲山庚向 / 庚山甲向 (4) & 绝命 (Inauspicious) & 合十 & Worst BaZhai Front Door \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\begin{theorem}[Period 9 (2024--2043) Cross-School Conflicts and Exact Solutions]\leavevmode
+\begin{enumerate}
+  \item \id{period9\_east\_frontDoor\_impossible} (\textbf{UNSAT}): For any East-Group owner in Period 9, no mountain simultaneously satisfies East-Four house, auspicious BaZhai front door, and no global FuYin/FanYin. (The only East-Four houses with auspicious front doors lie on the Kan--Li axis, where all 6 mountains hit Five-Yellow in Period 9.)
+  \item \id{period9\_heShi\_vs\_frontDoor}: All 4 Period 9 Sum-to-Ten charts (巽/巳/乾/亥) suffer HuoHai (祸害) at the front door.
+  \item \id{period9\_west\_golden\_exact}: For West-Group owners in Period 9, exactly \textbf{6} front-door golden orientations exist—all 6 mountains on the Gen--Kun axis (3 ShuangXingHuiXiang + 3 ShuangXingHuiZuo), avoiding both FuYin/FanYin and Five-Yellow on the axis.
+  \item \id{period9\_east\_sideDoor\_exists}: Relaxing to an off-axis side door (旁门) yields exactly \textbf{5} Pareto-optimal $(\text{mountain}, \text{door})$ pairs for East-Group owners in Period 9, all in Zhen (卯/乙) or Xun (辰) houses.
+\end{enumerate}
+\end{theorem}
+
+\begin{theorem}[Rival School Policy Diff / 流派分歧精确审计]
+Comparing Shen's rule (Five-Yellow entering center follows the original mountain's polarity) against the ``Five-Yellow always flies forward'' variant across all 216 charts (\id{policy\_diff\_exact}): exactly \textbf{192} charts agree and \textbf{24} charts diverge, with \textbf{100\%} of diverging charts flipping their Four-Pattern classification. In Period 9, the exact 4 diverging charts are 子山午向, 癸山丁向, 午山子向, and 丁山癸向 (flipping from double-star + FanYin to ShangShanXiaShui + FuYin).
+\end{theorem}
+
+\section{Summary Map and Scope}
+
+\begin{center}
+\footnotesize
+\begin{tabular}{@{}lll@{}}
+\toprule
+\textbf{Lean Module} & \textbf{Headline Theorems} & \textbf{Axioms Used} \\
+\midrule
+\id{WuXingGanZhi.lean} & \id{tongguan\_unique}, \id{jiazi\_bijective\_same\_polarity} & \id{propext}, \id{Quot.sound}, (\id{Choice}) \\
+\id{LuoShu.lean} & \id{center\_eq\_5}, \id{all\_corners\_even}, \id{luoshu\_unique} & \id{propext}, \id{Choice}, \id{Quot.sound} \\
+\id{BaZhai.lean} & \id{dayounian\_eq\_xor}, \id{east\_west\_matching} & \id{propext}, \id{Quot.sound} \\
+\id{Mountain24.lean} & \id{isYang\_eq\_formula}, \id{opposite\_palace\_heShi} & \textbf{None (Pure)} \\
+\id{XuanKong.lean} & \id{distribution\_all\_periods}, \id{heShi\_mountain\_iff} & \textbf{None} / \id{propext}, \id{Quot.sound} \\
+\id{Audit.lean} & \id{grandSlam\_impossible\_180\_years}, \id{policy\_diff\_exact} & \id{propext}, \id{Quot.sound} \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Machine Verification.}
+All 46 audited declarations compile under Lean \id{v4.14.0} with zero external dependencies and zero \id{sorry}s. Running \id{lake env lean VerifyAxioms.lean} confirms zero \id{sorryAx}, zero \id{Lean.ofReduceBool}, and zero custom axioms. Continuous integration further verifies that \id{web/verified\_data.js} matches the Lean 4 exporter (\id{ExportJson.lean}) byte-for-byte before deploying to GitHub Pages.
+
+\paragraph{Correctness vs.\ Adequacy.}
+Formal verification certifies \emph{internal logical correctness}: given the canonical rules of \textit{Ba Zhai Ming Jing} and \textit{Shen's Xuan Kong Xue}, our algebraic equivalences, impossibility results, optimal sets, and policy diffs hold unconditionally. The Lean kernel does \emph{not}—and cannot—certify empirical or metaphysical efficacy in the physical world. Formalization eliminates calculation bugs, mnemonic ambiguity, and hidden rule contradictions; it makes no claim regarding fortune or physical causation.
+
+\end{document}

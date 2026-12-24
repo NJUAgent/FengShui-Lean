@@ -1,0 +1,10 @@
+name = "fengshui"
+version = "0.1.0"
+defaultTargets = ["FengShui", "fengshui-mvp"]
+
+[[lean_lib]]
+name = "FengShui"
+
+[[lean_exe]]
+name = "fengshui-mvp"
+root = "Main"
